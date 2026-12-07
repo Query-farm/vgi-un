@@ -434,6 +434,27 @@ def health() -> None:
 
 def population() -> None:
     """WPP data (token-gated, so never recorded): shaped like MainDataSetFullDto."""
+    put(
+        "population",
+        "dimensions/variants",
+        [],
+        [
+            {
+                "id": 4,
+                "shortName": "Median",
+                "name": "Median",
+                "description": "Synthetic median projection",
+                "uncertainty": None,
+            },
+            {
+                "id": 1,
+                "shortName": "LOWER95",
+                "name": "95% lower bound",
+                "description": "Synthetic lower bound",
+                "uncertainty": 95,
+            },
+        ],
+    )
     rows = []
     for year in range(2020, 2026):
         for sex_id, sex, share in ((3, "Both sexes", 1.0), (2, "Female", 0.485), (1, "Male", 0.515)):

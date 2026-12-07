@@ -13,7 +13,7 @@ from typing import Any
 import pyarrow as pa
 import pytest
 
-from un_worker import common, health, heritage, refugees, sdg, uis
+from un_worker import common, health, heritage, population, refugees, sdg, uis
 from un_worker.common import Options, UpstreamError, fixture_relpath, pushed_int_range, pushed_values
 from un_worker.countries import iso2_to_iso3_map, iso3_for_m49, known_iso3, m49_table, normalize_m49
 
@@ -293,3 +293,10 @@ def test_mirror_retries_429_and_sends_headers(mirror: str, monkeypatch: pytest.M
     assert body == {"ok": True}
     assert len(_Handler.calls) == 2
     assert _Handler.calls[1] == ("/population/data/x?a=1&b=2", "Bearer t")
+
+
+def test_population_variants() -> None:
+    rows = population.VariantsScan.rows(Options(str(FIXTURES), "test"))
+    assert {r["variant_id"] for r in rows} == {1, 4}
+    assert next(r for r in rows if r["variant_id"] == 4)["uncertainty"] is None
+    assert next(r for r in rows if r["variant_id"] == 1)["uncertainty"] == 95

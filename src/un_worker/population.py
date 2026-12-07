@@ -177,6 +177,74 @@ class IndicatorsScan(ListScan):
         ]
 
 
+VARIANTS_SCHEMA = pa.schema(
+    [
+        column(
+            "variant_id", pa.int32(), "Variant id; pass as text in population.data(variants := ...).", nullable=False
+        ),
+        column("short_name", pa.string(), "Provider's short name for the variant."),
+        column("name", pa.string(), "Variant name, such as Median or a prediction-interval bound."),
+        column("description", pa.string(), "Provider's explanation of the projection assumptions."),
+        column("uncertainty", pa.int32(), "Prediction interval level in percent (0-100); NULL when not applicable."),
+    ]
+)
+
+
+@init_single_worker
+@bind_fixed_schema
+class VariantsScan(ListScan):
+    """Live, keyless population projection variant dictionary."""
+
+    FIXED_SCHEMA: ClassVar[pa.Schema] = VARIANTS_SCHEMA
+
+    class Meta:
+        """Metadata for the variant lookup."""
+
+        name = "variants_scan"
+        description = "Population projection variant ids, names and assumptions from the UN Data Portal"
+        tags = {
+            **object_tags(
+                title="Population Projection Variants",
+                category="catalogs",
+                keywords="population, variants, projections, median, uncertainty, lookup",
+                doc_llm=(
+                    "Live keyless variant dictionary. Pass variant_id as text to population.data's variants argument. "
+                    "This is the global dictionary, not a guarantee of availability for every indicator, country "
+                    "or year. The default empty string requests the provider's median series; 'all' requests all "
+                    "available variants. Data still requires a un_population secret."
+                ),
+                doc_md=(
+                    "## variants\n\nBrowse projection ids and assumptions without a token. Use `variant_id` in "
+                    "`population.data(variants := '4')`. Availability depends on the indicator, country and year; "
+                    "this global dictionary does not describe every valid combination."
+                )
+                + attribution(TERMS),
+            ),
+            "vgi.source_url": API_URL,
+            "vgi.result_columns_schema": result_columns(VARIANTS_SCHEMA),
+        }
+        examples = [
+            FunctionExample(
+                sql="SELECT variant_id, name, description FROM un.population.variants ORDER BY variant_id",
+                description="Discover projection variant ids and their assumptions without a token",
+            )
+        ]
+
+    @classmethod
+    def rows(cls, opts: Options) -> list[dict[str, Any]]:
+        """Map the unpaginated variant dictionary, retaining nullable metadata."""
+        return [
+            {
+                "variant_id": v["id"],
+                "short_name": v.get("shortName"),
+                "name": v.get("name"),
+                "description": v.get("description"),
+                "uncertainty": to_int(v.get("uncertainty")),
+            }
+            for v in fetch_json_cached(opts, SOURCE, "dimensions/variants")
+        ]
+
+
 LOCATIONS_SCHEMA = pa.schema(
     [
         column(
@@ -296,7 +364,11 @@ class DataArgs:
         Arg(
             "variants",
             default="",
-            doc="Projection variant id(s) or 'all'; default '' = the median variant (estimates + median projection).",
+            doc=(
+                "Projection variant id(s) from un.population.variants.variant_id, or 'all'. "
+                "Default '' = median (estimates + median projection). The keyless dictionary is global; "
+                "availability depends on the indicator, country and year."
+            ),
         ),
     ]
 
@@ -486,6 +558,7 @@ class Data(TableFunctionGenerator[DataArgs, PageState]):
 
 FUNCTIONS: list[type[Any]] = [Data]
 TABLES = [
+    catalog_table(VariantsScan, "variants", SCHEMA, "variant_id", DOMAIN),
     catalog_table(IndicatorsScan, "indicators", SCHEMA, "indicator_id", DOMAIN),
     catalog_table(LocationsScan, "locations", SCHEMA, "location_id", DOMAIN),
 ]

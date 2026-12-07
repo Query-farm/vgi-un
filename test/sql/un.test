@@ -299,3 +299,10 @@ statement error
 SELECT * FROM un.population.data('49');
 ----
 <REGEX>:.*needs countries.*
+
+# Keyless global variant dictionary, including nullable uncertainty.
+query ITI
+SELECT variant_id, short_name, uncertainty FROM un.population.variants ORDER BY variant_id;
+----
+1	LOWER95	95
+4	Median	NULL

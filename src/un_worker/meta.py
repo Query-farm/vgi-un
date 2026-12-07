@@ -161,6 +161,10 @@ MAIN_DOC_MD = (
 
 AGENT_TEST_TASKS = [
     {
+        "name": "wpp_variants",
+        "prompt": "Without a token, list the available population projection variant ids and names, ordered by id.",
+    },
+    {
         "name": "ldc_count_africa",
         "prompt": "Using the un worker, how many least developed countries (LDCs) are in Africa according to M49?",
     },

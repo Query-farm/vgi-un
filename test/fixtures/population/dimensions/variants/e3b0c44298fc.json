@@ -1,0 +1,16 @@
+[
+ {
+  "id": 4,
+  "shortName": "Median",
+  "name": "Median",
+  "description": "Synthetic median projection",
+  "uncertainty": null
+ },
+ {
+  "id": 1,
+  "shortName": "LOWER95",
+  "name": "95% lower bound",
+  "description": "Synthetic lower bound",
+  "uncertainty": 95
+ }
+]

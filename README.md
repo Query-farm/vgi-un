@@ -94,3 +94,18 @@ make test-sql TRANSPORT=stdio
 0BSD, see [LICENSE](LICENSE). Written by [Query.Farm](https://query.farm).
 
 Copyright 2026 Query Farm LLC - https://query.farm
+
+### Discover population projection variants
+
+The live, keyless dictionary exposes projection ids and assumptions:
+
+```sql
+SELECT variant_id, name, description FROM un.population.variants ORDER BY variant_id;
+-- After configuring a un_population secret, select an id from that lookup:
+SELECT year, value FROM un.population.data('49', countries := 'IND', variants := '4')
+WHERE year BETWEEN 2030 AND 2035 AND sex = 'Both sexes' ORDER BY year;
+```
+
+`variants := ''` keeps the provider's median default; `'all'` requests all available
+variants. The dictionary is global: availability still depends on the selected
+indicator, country and year. See the [Data Portal API](https://population.un.org/dataportalapi/index.html).
